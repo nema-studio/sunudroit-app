@@ -24,6 +24,7 @@ le back-office et les maquettes Figma.
 | 10 | [Règles métier](10-regles-metier.md) | Règles numérotées, à respecter dans tout le code | |
 | 11 | [Décisions](11-decisions.md) | Décisions prises, avec leur justification | |
 | 12 | [Questions ouvertes](12-questions-ouvertes.md) | Ce qui reste à trancher | |
+| 13 | [Authentification](13-authentification.md) | Menaces, jetons, tables, flux, sécurité Spring, tests | séquence, entité-association |
 
 ## Comment lire les diagrammes
 

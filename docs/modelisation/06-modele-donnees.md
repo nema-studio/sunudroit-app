@@ -281,6 +281,9 @@ erDiagram
 
 ## PostgreSQL · Compte, notification, don
 
+> Les tables de connexion (`app_user`, `login_code`, `user_session`, `refresh_token`) sont définies en anglais dans
+> [13](13-authentification.md) §4 et remplacent `UTILISATEUR`, `DEMANDE_CODE` et `SESSION_RAFRAICHISSEMENT` ci-dessous.
+
 ```mermaid
 erDiagram
     UTILISATEUR ||--o{ SESSION_RAFRAICHISSEMENT : "sessions"

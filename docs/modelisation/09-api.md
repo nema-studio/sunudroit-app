@@ -59,6 +59,7 @@ sa version et sa source, et propose d'ouvrir l'app (DEC-14).
 | POST | `/auth/logout` | `{ refreshToken }` | 204 | |
 
 `user` = `{ id, email, firstName, lastName }`. Ce contrat est **déjà implémenté côté app** (faux serveur compris).
+Conception détaillée (jetons, sécurité, erreurs 401, rafraîchissement) : [13](13-authentification.md), qui fait référence en cas d'écart.
 
 ## Compte 🔒
 

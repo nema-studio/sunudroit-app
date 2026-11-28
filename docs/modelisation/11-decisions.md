@@ -27,6 +27,13 @@ on ajoute une nouvelle décision qui la **remplace** et on l'indique.
 | DEC-18 | Code, tables et diagrammes de classes en anglais ; documentation en français | ✅ | 23.11.2026 |
 | DEC-19 | API d'administration en JSON (`/api/v1/admin/**`, rôle `EDITOR`) | ✅ | 23.11.2026 |
 | DEC-20 | Dans chaque module : découpage par sujet, puis hexagonale pragmatique | ✅ | 23.11.2026 |
+| DEC-21 | Authentification : le backend émet ses jetons, Spring Security les vérifie | ✅ | 28.11.2026 |
+| DEC-22 | Jeton d'accès JWT ES256, 15 minutes, champs standard | 💡 | 28.11.2026 |
+| DEC-23 | Jeton de rafraîchissement opaque, rotation, famille révoquée en cas de réutilisation | 💡 | 28.11.2026 |
+| DEC-24 | Comptes de l'équipe séparés des comptes publics | ✅ | 28.11.2026 |
+| DEC-25 | Blocage immédiat : la session est vérifiée à chaque requête | ✅ | 28.11.2026 |
+| DEC-26 | Code par e-mail en HMAC, limites de demandes dans PostgreSQL | 💡 | 28.11.2026 |
+| DEC-27 | E-mails par un port `EmailSender` en SMTP, envoyés par événement enregistré | 💡 | 28.11.2026 |
 
 ---
 
@@ -125,3 +132,35 @@ on ajoute une nouvelle décision qui la **remplace** et on l'indique.
   code et des conversions fragiles sur un domaine en arbre (article, versions, alinéas), sans changement de base prévu.
 - Pas de Lombok : `record` Java pour les données, getters explicites pour les entités.
 
+### DEC-21 · Approche de l'authentification ✅
+- **Décision** : le backend émet ses propres jetons ; Spring Security (*OAuth2 Resource Server*) vérifie signature, dates,
+  émetteur et audience. Parcours natif dans l'app. Détail : [13](13-authentification.md).
+- **Principe** : le backend suit les bonnes pratiques ; l'app s'adapte quand elles diffèrent de ce qu'elle fait.
+- **Écarté** : service externe (Keycloak lourd à exploiter seul, Auth0 coûteux) ; Spring Authorization Server
+  (connexion par le navigateur, et pas de jeton de rafraîchissement pour une app mobile dans Spring Security 7.2.0).
+- **Pour plus tard** : les jetons ont le format standard, on pourra passer à un serveur d'autorisation sans changer l'app ni les routes protégées.
+
+### DEC-22 · Jeton d'accès 💡
+- JWT signé ES256 (clé privée hors du dépôt, `kid` pour changer de clé), 15 minutes ; `iss`, `aud`, `sub` (UUID du compte),
+  `sid` (session), `jti`. Aucune donnée personnelle dans le jeton (RG-80).
+
+### DEC-23 · Jeton de rafraîchissement 💡
+- 256 bits aléatoires, stocké en SHA-256, 30 jours, remplacé à chaque usage. Un jeton déjà utilisé révoque toute la
+  session, sans délai de grâce : l'app ne rafraîchit jamais deux fois en même temps (RG-42).
+
+### DEC-24 · Comptes de l'équipe séparés ✅
+- Module `staff` et table `staff_member`, sans lien avec `app_user` ; mot de passe Argon2id et TOTP (DEC-11) ; chaîne de
+  sécurité distincte. Une faille de la connexion publique ne donne jamais accès à l'édition du corpus.
+
+### DEC-25 · Blocage immédiat ✅
+- Chaque requête protégée vérifie que la session (`sid`) est active, par un `OAuth2TokenValidator` ajouté à Spring.
+  Déconnexion, vol détecté et suppression du compte (RG-45) prennent effet à la requête suivante. Pas de cache en V1.
+- **Écarté** : attendre l'expiration du jeton d'accès (jusqu'à 15 minutes d'accès après une suppression).
+
+### DEC-26 · Code par e-mail 💡
+- 6 chiffres (`SecureRandom`), HMAC-SHA256 avec un secret serveur, comparaison en temps constant, 5 essais, 10 minutes,
+  verrou optimiste sur le compteur. Limites de RG-41 comptées dans PostgreSQL (pas de Redis), IP lue derrière le proxy de confiance seulement.
+
+### DEC-27 · Envoi des e-mails 💡
+- Port `EmailSender`, adaptateur SMTP (`JavaMailSender`) : Mailpit en développement, relais SMTP de Brevo en production.
+  L'envoi part d'un événement enregistré (Spring Modulith) : réessayé si le service est en panne, jamais perdu.
